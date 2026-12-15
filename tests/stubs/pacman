@@ -1,0 +1,13 @@
+#!/bin/bash
+echo "pacman $*" >> "$STUB_LOG"
+read -ra orphans <<< "$STUB_ORPHANS"
+case $1 in
+	-Qtdq|-Rsp) [ ${#orphans[@]} -eq 0 ] || printf '%s\n' "${orphans[@]}" ;;
+	-Qi) echo "Installed Size  : 1.00 MiB" ;;
+	-Rns) exit "${STUB_RNS_EXIT:-0}" ;;
+	-R*n*p*|-R*p*n*)
+		echo "error: invalid option: '--nosave' and '--print' may not be used together" >&2
+		exit 1
+		;;
+esac
+exit 0

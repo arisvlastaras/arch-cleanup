@@ -1,0 +1,5 @@
+#!/bin/bash
+# STUB_MOUNTS holds "TARGET SOURCE" lines, like findmnt -rno TARGET,SOURCE
+echo "findmnt $*" >> "$STUB_LOG"
+[ -f "$STUB_MOUNTS" ] && cat "$STUB_MOUNTS"
+exit 0

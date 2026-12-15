@@ -1,0 +1,8 @@
+#!/bin/bash
+echo "paccache $*" >> "$STUB_LOG"
+# the first call takes the pacman lock and frees it a moment later
+if [ -n "$STUB_LOCK_ONCE" ] && [ ! -e "$STUB_LOCK_ONCE.done" ]; then
+	touch "$STUB_LOCK_ONCE" "$STUB_LOCK_ONCE.done"
+	(sleep 1.5; rm -f "$STUB_LOCK_ONCE") >/dev/null 2>&1 &
+fi
+exit 0

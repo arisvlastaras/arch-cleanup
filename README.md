@@ -4,15 +4,16 @@ A simple cleanup script for Arch-based systems
 
 ## What it does
 
+- Removes orphaned packages
 - Clears old pacman package cache with adjustable aggressiveness (see `-p`)
 - Removes uninstalled package cache
-- Removes orphaned packages
 - Cleans the AUR cache of paru and/or yay, whichever are installed (AUR only, the pacman cache is handled by `paccache`)
 - Removes unused flatpak runtimes (if flatpak is installed)
 - Deletes leftover pacman temp directories
 - Removes systemd coredumps
 - Cleans system cache with adjustable aggressiveness (see `-c`)
 - Cleans system trash (including trash on mounted drives)
+- Steps run in the order above
 - Checklist to pick which steps to run, with the size each one frees
 - Calculates size to be freed before committing
 - Dry-run mode to preview what would be removed
@@ -65,13 +66,15 @@ Run in a terminal without `-y`, the script opens a checklist of the steps that a
 | `enter` | run the ticked steps |
 | `q` | quit without removing anything |
 
-Under the list, a short description explains the step at the cursor (for the pacman cache and `~/.cache` steps, also what the selected level removes). Steps with a known size show it next to them, and a gauge above the list shows the total for the ticked steps out of everything the list can free. The package cache steps (`paccache`, orphans, AUR, flatpak) aren't included in that total. When input isn't a terminal (e.g. piped), the script falls back to Y/n prompts.
+Under the list, a short description explains the step at the cursor (for the pacman cache and `~/.cache` steps, also what the selected level removes). Steps with a known size show it next to them, and a gauge above the list shows the total for the ticked steps out of everything the list can free. The package cache steps (`paccache`, orphans, AUR, flatpak) aren't included in that total. When input isn't a terminal (e.g. piped), the script falls back to Y/n prompts; if input closes, it stops (steps already run stay done).
+
+If the terminal is too short for the logo and broom, the checklist switches to a compact layout (title, gauge and list). If even that doesn't fit, or the terminal is narrower than 75 columns, it asks you to resize and redraws once it fits.
 
 Output is colored when it goes to a terminal. Set `NO_COLOR=1` to turn colors off. Without a UTF-8 locale, the checklist uses plain ASCII characters.
 
 ### Pacman cache levels (`-p`)
 
-| Level | Removes from `/var/cache/pacman/pkg` |
+| Level | Removes from the pacman cache (`CacheDir` in `pacman.conf`) |
 |---|---|
 | `low` (default) | all but the newest 3 versions of each package (`paccache -rk3`) |
 | `medium` | all but the newest version of each package (`paccache -rk1`) |
@@ -81,14 +84,20 @@ Output is colored when it goes to a terminal. Set `NO_COLOR=1` to turn colors of
 
 | Level | Removes from `~/.cache` |
 |---|---|
-| `low` | files not modified in 30 days, shader caches kept |
+| `low` | files not modified in 30 days, shader caches and AUR helper clones (`paru`, `yay`) kept |
 | `medium` (default) | everything except shader caches |
 | `high` | everything, shader caches included |
 
 The kept shader caches and the 30 day cutoff are set by `KEEP_CACHES` and `CACHE_AGE` at the top of the script.
 
+`~/.cache` and `~/.local/share/Trash` follow `XDG_CACHE_HOME` and `XDG_DATA_HOME` when set.
+
+### Trash on other drives
+
+Only mounts backed by a block device (`/dev/...`) are searched, so network and FUSE mounts are skipped. A trash dir is skipped with a warning if it, or its `files`, `info` or `expunged` dir, is a symlink or isn't owned by you, or if a shared `.Trash` lacks the sticky bit. When one is skipped, KDE isn't told the trash was emptied (`ktrash6 --empty` would also empty the skipped one).
+
 ### Safety checks
 
-The script refuses to run as root, exits if `paccache` is missing, and exits if pacman is currently running (`/var/lib/pacman/db.lck` exists). It asks for the sudo password once at the start.
+The script refuses to run as root, exits if `paccache` is missing, and exits if pacman is currently running (`db.lck` exists in `DBPath`). If pacman starts later, each pacman step waits for it to finish. It asks for the sudo password before the first step that needs root; if that fails, it stops and lists the step.
 
-If a cleanup step fails, the script carries on with the rest, lists the failed steps at the end and exits with status 1.
+If a cleanup step fails, the script carries on with the rest, lists the failed steps at the end and exits with status 1. Without no-confirm, answering no to pacman, an AUR helper or flatpak isn't counted as a failure.

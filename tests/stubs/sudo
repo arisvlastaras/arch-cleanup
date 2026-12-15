@@ -1,0 +1,4 @@
+#!/bin/bash
+echo "sudo $*" >> "$STUB_LOG"
+[ "$1" = -v ] && exit "${STUB_SUDO_V_EXIT:-0}"
+exec "$@"

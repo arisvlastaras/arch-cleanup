@@ -1,0 +1,7 @@
+#!/bin/bash
+# STUB_CACHEDIRS is colon separated, real pacman-conf prints one dir per line
+echo "pacman-conf $*" >> "$STUB_LOG"
+case $1 in
+	CacheDir) IFS=: read -ra dirs <<< "$STUB_CACHEDIRS"; printf '%s/\n' "${dirs[@]}" ;;
+	DBPath) echo "$STUB_DBPATH/" ;;
+esac
