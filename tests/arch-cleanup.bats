@@ -275,3 +275,27 @@ old_file() {
 	[ "$status" -eq 0 ]
 	[[ ${lines[0]} == "Usage: arch-cleanup.sh "* ]]
 }
+
+@test "checklist descriptions start with Removes or Cleans" {
+	source "$SCRIPT"
+	PACMAN_LEVEL=low CACHE_LEVEL=low TRASH_DIRS=(a)
+	local item
+	for item in orphans pacman uninstalled paru yay flatpak pacman_tmp coredumps cache trash; do
+		unset DESC
+		item_desc "$item"
+		[[ ${DESC[0]} == "Removes "* || ${DESC[0]} == "Cleans "* ]]
+	done
+}
+
+@test "level descriptions start with Removes and fit 75 columns" {
+	source "$SCRIPT"
+	local fn level desc line
+	for fn in pacman_level_desc cache_level_desc; do
+		for level in low medium high; do
+			desc=$($fn "$level")
+			[[ $desc == "Removes "* ]]
+			line=" $level: $desc"
+			[ ${#line} -le 75 ]
+		done
+	done
+}

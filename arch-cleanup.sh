@@ -51,17 +51,17 @@ pacman_keep() {
 }
 pacman_level_desc() {
 	case $1 in
-		low) echo "keep the newest 3 versions of each package" ;;
-		medium) echo "keep only the newest version of each package" ;;
-		high) echo "everything, even the installed versions" ;;
+		low) echo "Removes all but the newest 3 versions of each package" ;;
+		medium) echo "Removes all but the newest version of each package" ;;
+		high) echo "Removes every version, installed ones included" ;;
 	esac
 }
 
 cache_level_desc() {
 	case $1 in
-		low) echo "files older than $CACHE_AGE days, keep shader caches and AUR helper clones" ;;
-		medium) echo "everything except shader caches" ;;
-		high) echo "everything, shader caches included" ;;
+		low) echo "Removes files over $CACHE_AGE days old, keeps shader and AUR helper caches" ;;
+		medium) echo "Removes everything except shader caches" ;;
+		high) echo "Removes everything, shader caches included" ;;
 	esac
 }
 
@@ -334,18 +334,18 @@ item_label() {
 # the checklist for the row at the cursor
 item_desc() {
 	case $1 in
-		orphans) DESC=("Packages installed as dependencies that nothing needs" "anymore, removed with pacman -Rns.") ;;
-		pacman) DESC=("Old packages in the pacman cache, for downgrading." "$C_RESET$C_BOLD$PACMAN_LEVEL:$C_RESET$C_DIM $(pacman_level_desc "$PACMAN_LEVEL")") ;;
-		uninstalled) DESC=("Cached packages of software no longer installed," "reinstalling one later means downloading it again.") ;;
-		paru|yay) DESC=("AUR build files $1 keeps around, the pacman cache" "is left to the steps above.") ;;
-		flatpak) DESC=("Runtimes and extensions no installed app uses," "same as flatpak uninstall --unused.") ;;
-		pacman_tmp) DESC=("Temp dirs left behind by interrupted downloads," "the download-* dirs in the pacman cache.") ;;
-		coredumps) DESC=("Crash dumps saved by systemd-coredump, only needed" "to debug a crash after the fact.") ;;
-		cache) DESC=("App caches in ~/.cache, apps rebuild them as needed." "$C_RESET$C_BOLD$CACHE_LEVEL:$C_RESET$C_DIM $(cache_level_desc "$CACHE_LEVEL")") ;;
+		orphans) DESC=("Removes packages installed as dependencies that nothing" "needs anymore, with pacman -Rns.") ;;
+		pacman) DESC=("Removes old pacman cache packages, kept for downgrading." "$C_RESET$C_BOLD$PACMAN_LEVEL:$C_RESET$C_DIM $(pacman_level_desc "$PACMAN_LEVEL")") ;;
+		uninstalled) DESC=("Removes cached packages of software no longer installed," "reinstalling one later means downloading it again.") ;;
+		paru|yay) DESC=("Cleans AUR build files $1 keeps around, the pacman" "cache is left to the steps above.") ;;
+		flatpak) DESC=("Removes runtimes and extensions no installed app uses," "same as flatpak uninstall --unused.") ;;
+		pacman_tmp) DESC=("Removes temp dirs left behind by interrupted downloads," "the download-* dirs in the pacman cache.") ;;
+		coredumps) DESC=("Removes crash dumps saved by systemd-coredump, only" "needed to debug a crash after the fact.") ;;
+		cache) DESC=("Cleans app caches in ~/.cache, apps rebuild them as needed." "$C_RESET$C_BOLD$CACHE_LEVEL:$C_RESET$C_DIM $(cache_level_desc "$CACHE_LEVEL")") ;;
 		trash)
 			local where="${#TRASH_DIRS[@]} locations"
 			[ ${#TRASH_DIRS[@]} -eq 1 ] && where="1 location"
-			DESC=("Files in the trash, at home and on mounted drives" "($where), they can't be restored afterwards.")
+			DESC=("Removes files in the trash, at home and on mounted" "drives ($where), they can't be restored afterwards.")
 			;;
 		noconfirm) DESC=("Passes --noconfirm to pacman and AUR helpers, -y to" "flatpak, otherwise they list what they remove and ask.") ;;
 	esac
