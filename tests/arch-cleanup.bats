@@ -111,6 +111,40 @@ old_file() {
 	pick_layout 19 75; [ "$LAYOUT" = compact ]
 }
 
+@test "checklist fills the terminal" {
+	source "$SCRIPT"
+	declare -A SELECTED SIZES
+	ITEMS=(orphans pacman_tmp coredumps)
+	SELECTED=([orphans]=1 [pacman_tmp]=1)
+	# widest gauge text, 1001M of 1010M
+	SIZES=([orphans]=1048576000 [pacman_tmp]=1 [coredumps]=10485759)
+	CURSOR=0 NOCONFIRM_ROW=3 DRYRUN=false NOCONFIRM=false
+	HEADER=('' title sub)
+	TERM_ROWS=40
+	pick_layout 40 120
+	new_dust
+	strip() { sed 's/\x1b\[[0-9;?]*[A-Za-z]//g'; }
+	mapfile -t lines < <(draw_menu | strip)
+	[ "${#lines[@]}" -eq 40 ]
+	[[ ${lines[39]} == *"enter run"* ]]
+	local cursor gauge dust
+	cursor=$(printf '%s\n' "${lines[@]}" | grep 'orphaned packages')
+	gauge=$(printf '%s\n' "${lines[@]}" | grep 'selected, plus')
+	dust=${lines[${#LOGO[@]} + 4]}
+	[[ $gauge == *"1001M of 1010M"* ]]
+	[ "${#cursor}" -eq 119 ]
+	[ "${#gauge}" -eq 119 ]
+	[ "${#dust}" -eq 119 ]
+	pick_layout 24 75
+	[ "$GAUGE_W" -eq 20 ] && [ "$BROOM_W" -eq 73 ]
+	TERM_ROWS=24
+	pick_layout 24 80
+	[ "$LAYOUT" = compact ]
+	mapfile -t lines < <(draw_menu | strip)
+	[ "${#lines[@]}" -eq 24 ]
+	[[ ${lines[23]} == *"enter run"* ]]
+}
+
 @test "a declined pacman prompt is not a failure without -y" {
 	export STUB_ORPHANS=foo STUB_RNS_EXIT=1
 	run cleanup < <(answers y)

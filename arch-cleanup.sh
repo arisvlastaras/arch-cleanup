@@ -409,7 +409,6 @@ TICK_TIME=0.08
 
 # upright broom swinging while it walks along a track the width of the
 # checklist, sweeping the dust on the floor row
-BROOM_W=54
 BROOM_PAUSE=15  # ticks of clean track before the next sweep
 # swing frames, left, center and right: the handle's column offset from
 # BROOM_X and its glyph for each of the 3 handle rows, then where the 3-wide
@@ -491,7 +490,6 @@ broom_lines() {
 
 # gauge of the selected bytes out of everything the checklist can free,
 # GAUGE_PCT eases towards GAUGE_TARGET, both in percent
-GAUGE_W=20
 GAUGE_PCT=0
 GAUGE_TARGET=0
 update_gauge() {
@@ -554,8 +552,13 @@ slider() {
 MIN_COLS=75
 # usage: pick_layout ROWS COLS, sets LAYOUT to what fits: full, compact (no
 # logo or broom) or small (only a resize message), MIN_ROWS to the height
-# compact needs and ANIM_ROW to the first row draw_anim rewrites
+# compact needs, ANIM_ROW to the first row draw_anim rewrites and the widths
+# that stretch the checklist to COLS - 1
 pick_layout() {
+	ROW_PAD=$(( $2 - 15 ))  # label and padding, row is ' [x] label<pad> size '
+	BROOM_W=$(( $2 - 2 ))
+	# 40 fixed chars of gauge_line plus a 14-char GAUGE_TEXT at most
+	GAUGE_W=$(( $2 - 55 ))
 	local list=$(( ${#ITEMS[@]} + 8 )) dry=0  # the list, no-confirm row, description, hints and blank lines
 	if [ "$DRYRUN" = true ]; then
 		dry=1
@@ -575,6 +578,7 @@ pick_layout() {
 # append a line to FRAME, \e[K clears what's left of the previous frame's line
 frame_line() {
 	FRAME+=$1$'\e[K\n'
+	FRAME_LINES=$(( FRAME_LINES + 1 ))
 }
 # write FRAME over the old one, without the last newline that would scroll
 # a full screen, \e[J clears anything below
@@ -587,7 +591,7 @@ print_frame() {
 # the padding counts characters, printf's width would count bytes
 draw_row() {
 	local label=$3 styled=${5:-$3} pad size
-	printf -v pad '%*s' "$(( 42 - ${#label} ))" ''
+	printf -v pad '%*s' "$(( ROW_PAD - ${#label} ))" ''
 	printf -v size '%7s' "$4"
 	if [ "$1" -eq "$CURSOR" ]; then
 		local mark=' '
@@ -614,7 +618,7 @@ hints() {
 # clearing the screen first would make it flicker
 draw_menu() {
 	local i key size line label styled
-	FRAME=$'\e[H'
+	FRAME=$'\e[H' FRAME_LINES=0
 	if [ "$LAYOUT" = small ]; then
 		frame_line "Terminal too small, resize to at least ${MIN_COLS}x$MIN_ROWS"
 		print_frame
@@ -656,7 +660,10 @@ draw_menu() {
 	done
 	frame_line ''
 	draw_row "$NOCONFIRM_ROW" "$([ "$NOCONFIRM" = true ] && echo 1)" "No-confirm (package managers won't ask)"
-	frame_line ''
+	# pins the description, a blank line and the hints (5 lines) to the bottom
+	while (( FRAME_LINES < TERM_ROWS - 5 )); do
+		frame_line ''
+	done
 	if [ "$CURSOR" -eq "$NOCONFIRM_ROW" ]; then
 		item_desc noconfirm
 	else
@@ -712,7 +719,6 @@ run_menu() {
 	subtitle+=${SEP}cache${SEP}trash
 	HEADER=('' "$TITLE" "$C_DIM$subtitle$C_RESET")
 	[ "$DRYRUN" = true ] && HEADER+=("$DRYRUN_NOTE")
-	new_dust
 
 	STTY_SAVED=$(stty -g)
 	trap tui_restore EXIT
@@ -723,6 +729,7 @@ run_menu() {
 		if [ "$resized" = true ]; then
 			read -r TERM_ROWS TERM_COLS <<< "$(stty size)"
 			pick_layout "$TERM_ROWS" "$TERM_COLS"
+			new_dust  # the track width changed
 			resized=false
 			redraw=true
 		fi
