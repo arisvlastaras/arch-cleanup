@@ -41,6 +41,15 @@ cd arch-cleanup
 sudo cp arch-cleanup.sh /usr/local/bin/arch-cleanup
 sudo chmod +x /usr/local/bin/arch-cleanup
 ```
+- Or symlink into `~/.local/bin`, so `git pull` in the clone updates it (don't move or delete the clone):
+```bash
+git clone https://github.com/arisvlastaras/arch-cleanup.git
+cd arch-cleanup
+chmod +x arch-cleanup.sh
+mkdir -p ~/.local/bin
+ln -sf "$PWD/arch-cleanup.sh" ~/.local/bin/arch-cleanup
+```
+`~/.local/bin` must be on your `PATH`.
 
 ## Usage
 ```bash
