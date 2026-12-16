@@ -1,6 +1,6 @@
 # arch-cleanup
 
-A simple cleanup script for Arch-based systems
+A simple cleanup script for Arch-based systems written in bash
 
 ## What it does
 
