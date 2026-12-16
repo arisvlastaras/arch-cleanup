@@ -119,7 +119,7 @@ old_file() {
 	# widest gauge text, 1001M of 1010M
 	SIZES=([orphans]=1048576000 [pacman_tmp]=1 [coredumps]=10485759)
 	CURSOR=0 NOCONFIRM_ROW=3 DRYRUN=false NOCONFIRM=false
-	HEADER=('' title sub)
+	HEADER=('' title)
 	TERM_ROWS=40
 	pick_layout 40 120
 	new_dust
@@ -145,6 +145,49 @@ old_file() {
 	[[ ${lines[23]} == *"enter run"* ]]
 }
 
+@test "one-line descriptions keep the hints on the last row" {
+	source "$SCRIPT"
+	declare -A SELECTED SIZES
+	ITEMS=(orphans coredumps)
+	NOCONFIRM_ROW=2 DRYRUN=false NOCONFIRM=false TERM_ROWS=40
+	HEADER=('' title)
+	pick_layout 40 100
+	new_dust
+	strip() { sed 's/\x1b\[[0-9;?]*[A-Za-z]//g'; }
+	local cursor
+	for cursor in 0 1 2; do
+		CURSOR=$cursor
+		mapfile -t lines < <(draw_menu | strip)
+		[ "${#lines[@]}" -eq 40 ]
+		[[ ${lines[39]} == *"enter run"* ]]
+		[[ ${lines[35]} == " Removes "* || ${lines[35]} == " Passes "* ]]
+	done
+}
+
+@test "tagline is dropped when it would reach the last column" {
+	source "$SCRIPT"
+	declare -A SELECTED SIZES
+	ITEMS=(orphans)
+	CURSOR=0 NOCONFIRM_ROW=1 DRYRUN=false NOCONFIRM=false TERM_ROWS=40
+	HEADER=('' title)
+	strip() { sed 's/\x1b\[[0-9;?]*[A-Za-z]//g'; }
+	local cols line out
+	for cols in 75 78 79 100; do
+		pick_layout 40 "$cols"
+		[ "$LAYOUT" = full ]
+		new_dust
+		out=$(draw_menu | strip)
+		while IFS= read -r line; do
+			[ "${#line}" -lt "$cols" ]
+		done <<< "$out"
+		if (( cols >= 79 )); then
+			[[ $out == *"$TAGLINE"* ]]
+		else
+			[[ $out != *"$TAGLINE"* ]]
+		fi
+	done
+}
+
 @test "a declined pacman prompt is not a failure without -y" {
 	export STUB_ORPHANS=foo STUB_RNS_EXIT=1
 	run cleanup < <(answers y)
@@ -161,6 +204,7 @@ old_file() {
 }
 
 @test "pacman-conf CacheDir and DBPath are used" {
+	export LC_ALL=C  # sizes use a decimal point
 	export STUB_CACHEDIRS=$T/pkgA:$T/pkgB
 	mkdir -p "$T/pkgA/download-1" "$T/pkgB/download-2"
 	head -c 1048576 /dev/zero > "$T/pkgA/download-1/f"
@@ -239,9 +283,10 @@ old_file() {
 	local item
 	for item in pacman pacman_tmp; do
 		item_desc "$item"
-		[[ "${DESC[*]}" == *"pacman cache"* ]]
 		[[ "${DESC[*]}" != *"/var/cache"* ]]
 	done
+	item_desc pacman
+	[[ "${DESC[*]}" == *"pacman cache"* ]]
 }
 
 @test "dry run lists the orphans pacman would remove" {

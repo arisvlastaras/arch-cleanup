@@ -330,24 +330,24 @@ item_label() {
 	esac
 }
 
-# sets DESC, two lines about a checklist item (or noconfirm), shown under
+# sets DESC, one or two lines about a checklist item (or noconfirm), shown under
 # the checklist for the row at the cursor
 item_desc() {
 	case $1 in
-		orphans) DESC=("Removes packages installed as dependencies that nothing" "needs anymore, with pacman -Rns.") ;;
-		pacman) DESC=("Removes old pacman cache packages, kept for downgrading." "$C_RESET$C_BOLD$PACMAN_LEVEL:$C_RESET$C_DIM $(pacman_level_desc "$PACMAN_LEVEL")") ;;
-		uninstalled) DESC=("Removes cached packages of software no longer installed," "reinstalling one later means downloading it again.") ;;
-		paru|yay) DESC=("Cleans AUR build files $1 keeps around, the pacman" "cache is left to the steps above.") ;;
-		flatpak) DESC=("Removes runtimes and extensions no installed app uses," "same as flatpak uninstall --unused.") ;;
-		pacman_tmp) DESC=("Removes temp dirs left behind by interrupted downloads," "the download-* dirs in the pacman cache.") ;;
-		coredumps) DESC=("Removes crash dumps saved by systemd-coredump, only" "needed to debug a crash after the fact.") ;;
-		cache) DESC=("Cleans app caches in ~/.cache, apps rebuild them as needed." "$C_RESET$C_BOLD$CACHE_LEVEL:$C_RESET$C_DIM $(cache_level_desc "$CACHE_LEVEL")") ;;
+		orphans) DESC=("Removes packages installed as dependencies that nothing" "needs anymore (pacman -Rns).") ;;
+		pacman) DESC=("Removes old pacman cache packages that are kept for downgrading." "$C_RESET$C_BOLD$PACMAN_LEVEL:$C_RESET$C_DIM $(pacman_level_desc "$PACMAN_LEVEL")") ;;
+		uninstalled) DESC=("Removes cached packages of software no longer installed.") ;;
+		paru|yay) DESC=("Cleans AUR build files.") ;;
+		flatpak) DESC=("Removes runtimes and extensions no installed app uses" "(flatpak uninstall --unused).") ;;
+		pacman_tmp) DESC=("Removes temp pacman dirs left behind by interrupted downloads.") ;;
+		coredumps) DESC=("Removes crash dumps saved by systemd-coredump.") ;;
+		cache) DESC=("Cleans app caches in ~/.cache (apps rebuild these as needed)." "$C_RESET$C_BOLD$CACHE_LEVEL:$C_RESET$C_DIM $(cache_level_desc "$CACHE_LEVEL")") ;;
 		trash)
 			local where="${#TRASH_DIRS[@]} locations"
 			[ ${#TRASH_DIRS[@]} -eq 1 ] && where="1 location"
-			DESC=("Removes files in the trash, at home and on mounted" "drives ($where), they can't be restored afterwards.")
+			DESC=("Removes files in the trash, at home and on mounted" "drives ($where).")
 			;;
-		noconfirm) DESC=("Passes --noconfirm to pacman and AUR helpers, -y to" "flatpak, otherwise they list what they remove and ask.") ;;
+		noconfirm) DESC=("Passes --noconfirm to pacman and AUR helpers.") ;;
 	esac
 }
 
@@ -379,21 +379,19 @@ declare -gA LEVEL_VAR=([pacman]=PACMAN_LEVEL [cache]=CACHE_LEVEL)
 case ${LC_ALL:-${LC_CTYPE:-$LANG}} in
 	*[Uu][Tt][Ff]-8*|*[Uu][Tt][Ff]8*)
 		TICK=✓
-		SEP=' · '
 		# shellcheck disable=SC2054  # the comma is a dust glyph
 		DUST_SPECKS=(. · ˙ ,)
 		PILE='.·˙'
 		;;
 	*)
 		TICK=x
-		SEP=' - '
 		# shellcheck disable=SC2054  # the comma is a dust glyph
 		DUST_SPECKS=(. , "'" '`')
 		PILE=".,'"
 		;;
 esac
 
-# arch logo, with the title and the tools it cleans next to it
+# arch logo, with the title and tagline next to it
 # shellcheck disable=SC1003  # backslashes are part of the drawing
 LOGO=(
 	'      /\'
@@ -550,10 +548,11 @@ slider() {
 
 # narrower terminals wrap the checklist's lines
 MIN_COLS=75
+TAGLINE='a utility for cleaning up and maintaining arch-based systems'
 # usage: pick_layout ROWS COLS, sets LAYOUT to what fits: full, compact (no
 # logo or broom) or small (only a resize message), MIN_ROWS to the height
-# compact needs, ANIM_ROW to the first row draw_anim rewrites and the widths
-# that stretch the checklist to COLS - 1
+# compact needs, HEADER[2] to the tagline if it fits, ANIM_ROW to the first row
+# draw_anim rewrites and the widths that stretch the checklist to COLS - 1
 pick_layout() {
 	ROW_PAD=$(( $2 - 15 ))  # label and padding, row is ' [x] label<pad> size '
 	BROOM_W=$(( $2 - 2 ))
@@ -564,6 +563,9 @@ pick_layout() {
 		dry=1
 	fi
 	MIN_ROWS=$(( 3 + dry + list ))  # title, dry-run line, gauge, blank line
+	# logo column is 18 wide, the tagline is left out if it would reach the last column
+	HEADER[2]=
+	(( 18 + ${#TAGLINE} < $2 )) && HEADER[2]=$C_DIM$TAGLINE$C_RESET
 	if (( $2 < MIN_COLS || $1 < MIN_ROWS )); then
 		LAYOUT=small
 	elif (( $1 < ${#LOGO[@]} + 7 + list )); then  # logo, blank line, broom, gauge, blank line
@@ -659,7 +661,7 @@ draw_menu() {
 		draw_row "$i" "${SELECTED[$key]}" "$label" "$size" "$styled"
 	done
 	frame_line ''
-	draw_row "$NOCONFIRM_ROW" "$([ "$NOCONFIRM" = true ] && echo 1)" "No-confirm (package managers won't ask)"
+	draw_row "$NOCONFIRM_ROW" "$([ "$NOCONFIRM" = true ] && echo 1)" "No-confirm"
 	# pins the description, a blank line and the hints (5 lines) to the bottom
 	while (( FRAME_LINES < TERM_ROWS - 5 )); do
 		frame_line ''
@@ -672,6 +674,8 @@ draw_menu() {
 	for line in "${DESC[@]}"; do
 		frame_line " $C_DIM$line$C_RESET"
 	done
+	# a one-line description keeps the hints on the last row
+	[ ${#DESC[@]} -eq 1 ] && frame_line ''
 	frame_line ''
 	hints up/down move space tick a all/none left/right level
 	hints enter run q quit
@@ -705,19 +709,13 @@ menu_abort() {
 }
 
 run_menu() {
-	local key rest i all var status helper subtitle redraw=true resized=true
+	local key rest i all var status redraw=true resized=true
 	CURSOR=0
 	NOCONFIRM_ROW=${#ITEMS[@]}
 	ROWS=$(( ${#ITEMS[@]} + 1 ))
 	TITLE="${C_BOLD}arch-cleanup$C_RESET"
 	DRYRUN_NOTE="${C_YELLOW}dry run, nothing will be removed$C_RESET"
-	subtitle=pacman
-	for helper in "${AUR_HELPERS[@]}"; do
-		subtitle+=$SEP$helper
-	done
-	[ "$HAS_FLATPAK" = true ] && subtitle+=${SEP}flatpak
-	subtitle+=${SEP}cache${SEP}trash
-	HEADER=('' "$TITLE" "$C_DIM$subtitle$C_RESET")
+	HEADER=('' "$TITLE" '')  # pick_layout fills in the tagline
 	[ "$DRYRUN" = true ] && HEADER+=("$DRYRUN_NOTE")
 
 	STTY_SAVED=$(stty -g)
