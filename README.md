@@ -62,9 +62,9 @@ arch-cleanup -c high # remove all of ~/.cache
 arch-cleanup -h    # help
 ```
 
-### Checklist
+### UI
 
-Run in a terminal without `-y`, the script opens a checklist of the steps that apply to your system (there is an AUR step for each of paru and yay that is installed, and the flatpak step only shows up if flatpak is installed). Everything starts ticked. Below the steps is a no-confirm option, unticked by default, which stops pacman, the AUR helper and flatpak from asking for confirmation (the same as `-y` for the ticked steps).
+Run in a terminal without `-y` and the script opens a checklist of the steps that apply to your system (there is an AUR step for each of paru and yay that is installed, and the flatpak step only shows up if flatpak is installed). Everything starts ticked. Below the steps is a no-confirm option, unticked by default, which stops pacman, the AUR helper and flatpak from asking for confirmation (the same as `-y` for the ticked steps).
 
 | Key | Action |
 |---|---|
@@ -74,12 +74,6 @@ Run in a terminal without `-y`, the script opens a checklist of the steps that a
 | `←`/`→` or `h`/`l` | move the level slider of the pacman cache or `~/.cache` step at the cursor |
 | `enter` | run the ticked steps |
 | `q` | quit without removing anything |
-
-Under the list, a short description explains the step at the cursor (for the pacman cache and `~/.cache` steps, also what the selected level removes). Steps with a known size show it next to them, and a gauge above the list shows the total for the ticked steps out of everything the list can free. The package cache steps (`paccache`, orphans, AUR, flatpak) aren't included in that total. When input isn't a terminal (e.g. piped), the script falls back to Y/n prompts; if input closes, it stops (steps already run stay done).
-
-The checklist stretches to the terminal's width, with the key hints on the bottom row.
-
-If the terminal is too short for the logo and broom, the checklist switches to a compact layout (title, gauge and list). If even that doesn't fit, or the terminal is narrower than 75 columns, it asks you to resize and redraws once it fits.
 
 Output is colored when it goes to a terminal. Set `NO_COLOR=1` to turn colors off. Without a UTF-8 locale, the checklist uses plain ASCII characters.
 
