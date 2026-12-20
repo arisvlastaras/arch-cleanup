@@ -81,7 +81,7 @@ Output is colored when it goes to a terminal. Set `NO_COLOR=1` to turn colors of
 
 | Level | Removes from the pacman cache (`CacheDir` in `pacman.conf`) |
 |---|---|
-| `low` (default) | all but the newest 3 versions of each package (`paccache -rk3`) |
+| `low` (default) | all but the 3 newest versions of each package (`paccache -rk3`) |
 | `medium` | all but the newest version of each package (`paccache -rk1`) |
 | `high` | everything, installed versions included (`paccache -rk0`), so you can't downgrade or reinstall offline |
 

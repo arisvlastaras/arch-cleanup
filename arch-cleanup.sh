@@ -51,7 +51,7 @@ pacman_keep() {
 }
 pacman_level_desc() {
 	case $1 in
-		low) echo "Removes all but the newest 3 versions of each package" ;;
+		low) echo "Removes all but the 3 newest versions of each package" ;;
 		medium) echo "Removes all but the newest version of each package" ;;
 		high) echo "Removes every version, installed ones included" ;;
 	esac
@@ -338,7 +338,7 @@ item_desc() {
 		pacman) DESC=("Removes old pacman cache packages that are kept for downgrading." "$C_RESET$C_BOLD$PACMAN_LEVEL:$C_RESET$C_DIM $(pacman_level_desc "$PACMAN_LEVEL")") ;;
 		uninstalled) DESC=("Removes cached packages of software no longer installed.") ;;
 		paru|yay) DESC=("Cleans AUR build files.") ;;
-		flatpak) DESC=("Removes runtimes and extensions no installed app uses" "(flatpak uninstall --unused).") ;;
+		flatpak) DESC=("Removes flatpak runtimes and extensions no longer needed" "(flatpak uninstall --unused).") ;;
 		pacman_tmp) DESC=("Removes temp pacman dirs left behind by interrupted downloads.") ;;
 		coredumps) DESC=("Removes crash dumps saved by systemd-coredump.") ;;
 		cache) DESC=("Cleans app caches in ~/.cache (apps rebuild these as needed)." "$C_RESET$C_BOLD$CACHE_LEVEL:$C_RESET$C_DIM $(cache_level_desc "$CACHE_LEVEL")") ;;
